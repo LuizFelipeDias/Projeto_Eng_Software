@@ -19,7 +19,7 @@ Se algum dos dois faltar, pare e peça ao usuário.
 2. Leia a história, os critérios, o `ADR-001` e `.github/copilot-instructions.md`.
 3. Confirme que está numa branch de tarefa (`feat/<id-historia>-descricao-curta`), nunca na `main`.
 4. Siga o ciclo TDD: escreva primeiro o teste, rode `npm test` e **mostre a saída falhando**.
-5. Implemente o mínimo para passar, respeitando as camadas: controllers (HTTP) → services (regras) → adapters (AWS). Nada de `@aws-sdk/*` fora de `backend/src/adapters/`.
+5. Implemente o mínimo para passar, respeitando as camadas: controllers (HTTP) → services (regras) → adapters (AWS). Nada de `@aws-sdk/*` fora de `backend/src/adapters/aws/`. Criação, edição e exclusão de arquivo registram evento pelo `HistoryRecorder` (ADR-002).
 6. Rode `npm run lint` e `npm test` no pacote alterado até ficarem limpos.
 
 ## Critério de conclusão

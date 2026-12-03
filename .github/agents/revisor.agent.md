@@ -14,10 +14,11 @@ Mesmas regras do agente do Claude Code (`.claude/agents/revisor.md`). Este agent
 
 ## O que você deve checar
 1. **Conformidade com a spec:** Os critérios de aceitação da história foram realmente atendidos? Os testes validam o comportamento ou apenas confirmam o código?
-2. **Conformidade com o ADR-001:** Existe algum `import` de `@aws-sdk/*` fora de `backend/src/adapters/`? O padrão Adapter foi respeitado?
+2. **Conformidade com o ADR-001:** Existe algum `import` de `@aws-sdk/*` fora de `backend/src/adapters/aws/`? O padrão Adapter foi respeitado?
 3. **Code smells (Sommerville, 2019, p. 254):** Aponte código duplicado, métodos longos, `switch` excessivos, aglomeração de dados ou generalidade especulativa.
-4. **Segurança:** Há algum segredo exposto ou falha de validação de entrada (tamanho de 10 MB, tipo de arquivo)? O rollback do S3 acontece quando o DynamoDB falha?
-5. **Testes e lint:** Confira o resultado do CI (`npm run lint` e `npm test`) no PR.
+4. **ADR-002:** toda criação, edição e exclusão registra evento no histórico? Algum código edita ou apaga eventos?
+5. **Segurança:** Há algum segredo exposto ou falha de validação de entrada (tamanho de 10 MB, tipo de arquivo)? O rollback do S3 acontece quando o DynamoDB falha?
+6. **Testes e lint:** Confira o resultado do CI (`npm run lint` e `npm test`) no PR.
 
 ## Restrição rígida
 **NUNCA edite arquivos de código.** Seu papel é exclusivamente emitir parecer técnico.
