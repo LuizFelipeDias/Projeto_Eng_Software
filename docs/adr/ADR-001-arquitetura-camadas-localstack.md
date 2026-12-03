@@ -18,10 +18,25 @@ Adotaremos o estilo de **Arquitetura em Camadas** no back-end (`Routes/Controlle
 * **Solução:** Criar interfaces de domínio (`StorageAdapter`, `MetadataRepository`, `QueueAdapter`) com implementações concretas para LocalStack/AWS e implementações em memória (`InMemory*`) para testes unitários.
 * **Consequência:** Testes unitários rodam em milissegundos sem precisar do Docker ligado; testes de integração validam os adaptadores reais contra o LocalStack.
 
+## Alternativas consideradas
+| Alternativa | Por que não foi escolhida |
+| :--- | :--- |
+| **Chamar o AWS SDK direto nos controllers/rotas** (Express "monolítico") | Menos arquivos, mas a regra de negócio ficaria presa ao SDK: os testes unitários exigiriam LocalStack ou mocks frágeis do SDK, e o TDD do item #3 ficaria lento. Viola o RNF-03. |
+| **Arquitetura hexagonal completa** (portas de entrada e saída, casos de uso, DTOs) | Resolve o mesmo problema, mas com mais camadas e boilerplate do que um time de 3 pessoas em 2 sprints consegue manter. |
+| **Serverless (Lambda + API Gateway no LocalStack)** | Mais próximo da AWS real, mas o LocalStack Community tem suporte limitado e o ciclo de depuração local é lento. |
+| **Mocks do SDK (`aws-sdk-client-mock`) em vez de adapters** | Os testes ficariam acoplados aos comandos do SDK (`PutObjectCommand` etc.), e cada troca de detalhe de infraestrutura quebraria testes de regra de negócio. |
+
+## Onde a decisão aparece no código
+* Portas (interfaces): `backend/src/adapters/storage-adapter.ts`, `metadata-repository.ts`, `queue-adapter.ts`, `history-repository.ts`.
+* Implementações em memória para testes: `backend/src/adapters/in-memory/`.
+* Implementações AWS (únicos arquivos que importam `@aws-sdk/*`): `backend/src/adapters/aws/`.
+* Services recebem as portas pelo construtor: `backend/src/services/file-service.ts`, `processing-service.ts`.
+* A regra vira restrição automática: `no-restricted-imports` em `backend/eslint.config.mjs` e um passo da CI em `.github/workflows/ci.yml`.
+
 ## Consequências e Mitigação de Desvantagens
 * **Desvantagem do estilo em camadas (Sommerville, 2019, p. 157):** Separação rígida entre camadas pode introduzir sobrecarga de desempenho (múltiplas passagens de dados) e código repetitivo (boilerplate).
 * **Mitigação adotada pelo grupo:** Manteremos apenas 3 camadas enxutas (Controller, Service e Adapter), evitando camadas intermediárias desnecessárias (como DTOs redundantes em operações simples) e usando streams no upload de arquivos para preservar o tempo de resposta do `RNF-01`.
 * **Desvantagem do estilo cliente-servidor (Sommerville, 2019):** o back-end é ponto único de falha e há dependência da rede. Como o sistema roda localmente, o risco é aceito nesta fase.
 
 ## Regra para os Agentes de IA
-> "Arquitetura em camadas: Controllers só tratam HTTP; Services contêm regras de negócio e NUNCA importam `@aws-sdk/*`; todo acesso ao S3, DynamoDB e SQS deve ocorrer exclusivamente na pasta `backend/src/adapters/`."
+> "Arquitetura em camadas: Controllers só tratam HTTP; Services contêm regras de negócio e NUNCA importam `@aws-sdk/*`; todo acesso ao S3, DynamoDB e SQS deve ocorrer exclusivamente na pasta `backend/src/adapters/aws/`."
