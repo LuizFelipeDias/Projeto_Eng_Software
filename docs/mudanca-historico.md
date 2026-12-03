@@ -79,8 +79,10 @@ Em [specs/requisitos.md](../specs/requisitos.md):
 **Efeito no backlog** ([specs/backlog.md](../specs/backlog.md)):
 * **Entra:** item 9 (H7: histórico de alterações, RF-07, RNF-05 e RNF-06) no Sprint 2, como prioridade acima do item 8 (README), porque vale nota de produto e foi pedido pelo cliente (professor).
 * **Sai ou é adiado:** itens 10 (autenticação real do autor) e 11 (escrita transacional metadado + histórico) viram débito técnico, fora do Sprint 2. Os itens 6, 7 e 8 foram mantidos.
-* **Quem decide:** o Product Owner (Gustavo). A proposta acima foi preparada pelo time; a aprovação do PO fica registrada na revisão do Pull Request que integra este documento.
+* **Quem decidiu:** a decisão cabe ao Product Owner (Gustavo). Nesta entrega, o PO não revisou o PR a tempo, e a priorização foi registrada por Luiz Felipe (Arquiteto Técnico) em 03/12/2026. O PO pode confirmá-la ou revertê-la numa revisão posterior ou no próximo planejamento.
 
 **Créditos do agente:**
-* GitHub Copilot: **0 créditos usados** na mudança. A cota do Copilot Student ficou reservada como previsto no orçamento do backlog.
+* **Plano:** GitHub Copilot **Student** (gratuito pelo GitHub Education). Desde junho de 2026, o Copilot cobra por uso: cada plano tem uma cota mensal de *GitHub AI Credits*, e o plano Student dá acesso aos modelos por seleção automática. O saldo exato aparece em *GitHub → Settings → Copilot* na conta de cada integrante.
+* **Reservado para a mudança:** 100% da cota mensal do Copilot Student dos 3 integrantes. O grupo decidiu não gastar créditos do Copilot nas Sprints 1 e 2 e deixar a cota para a mudança surpresa.
+* **Usado na mudança:** **0 crédito do Copilot.** A cota de dezembro continua inteira para ajustes depois da prova.
 * A implementação e esta análise foram feitas com o **Claude Code**, fora da cota do Copilot, conforme registrado em [docs/registro-ia.md](registro-ia.md).
