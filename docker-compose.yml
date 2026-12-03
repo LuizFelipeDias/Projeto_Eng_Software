@@ -1,0 +1,21 @@
+# Infraestrutura local do CloudVault (H6, RNF-02): um único comando sobe o LocalStack
+# e o script de init cria bucket S3, tabelas DynamoDB e fila SQS.
+services:
+  localstack:
+    image: localstack/localstack:4.4
+    container_name: cloudvault-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3,dynamodb,sqs
+      - AWS_DEFAULT_REGION=us-east-1
+      # Se a imagem exigir token, defina LOCALSTACK_AUTH_TOKEN no seu .env (nunca versionado).
+      - LOCALSTACK_AUTH_TOKEN=${LOCALSTACK_AUTH_TOKEN:-}
+    volumes:
+      - ./infra/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "awslocal sqs get-queue-url --queue-name cloudvault-processing >/dev/null && awslocal dynamodb describe-table --table-name cloudvault-file-history >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
