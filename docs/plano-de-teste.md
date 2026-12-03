@@ -1,7 +1,7 @@
 # Plano de Teste — CloudVault
 
 ## 1. O que é testado
-Upload e validação (`RF-01`), metadados (`RF-02`), fila e worker (`RF-03`), listagem e filtro (`RF-04`), download (`RF-05`), exclusão (`RF-06`), histórico de alterações (`RF-07`, `RNF-05`), latência do upload (`RNF-01`) e a regra de arquitetura (`RNF-03`).
+Upload e validação (`RF-01`), metadados (`RF-02`), fila e worker (`RF-03`), listagem e filtro (`RF-04`), download (`RF-05`), exclusão (`RF-06`), histórico de alterações (`RF-07`, `RNF-05`, `RNF-06`), latência do upload (`RNF-01`) e a regra de arquitetura (`RNF-03`).
 
 ## 2. Níveis de teste e onde estão
 | Nível | Ferramenta | Arquivos | Roda na CI? |
@@ -29,6 +29,7 @@ Item #3 (H1) obrigatório. Evidência no histórico Git: os testes foram commita
 | RF-06 | Exclui do S3 e do DynamoDB, depois `404`; cancelar o modal não exclui | `file-service.manage.test.ts`, `files.api.test.ts`, `App.test.tsx` |
 | RF-07 | Criação, edição (rename e status) e exclusão com quem/quando/antes/depois; consultável após excluir; recusas não geram evento; `X-User` inválido → `400` | `file-service.manage.test.ts`, `processing-service.test.ts`, `files.api.test.ts` |
 | RNF-01 | 20 uploads de 5 MB, p95 ≤ 1.500 ms | `upload-performance.int.test.ts` |
+| RNF-06 | Histórico com 1.000 eventos volta completo, em ordem, p95 ≤ 2.000 ms | `files.api.test.ts` (completude, na CI), `history-query-performance.int.test.ts` (tempo) |
 | RNF-03 | Nenhum `@aws-sdk` fora de `adapters/aws/` | lint + passo da CI |
 
 ## 5. Registro dos resultados
