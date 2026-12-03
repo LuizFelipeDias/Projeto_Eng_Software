@@ -1,9 +1,8 @@
-import { randomUUID } from 'node:crypto';
 import { HistoryRepository } from '../adapters/history-repository';
 import { MetadataRepository } from '../adapters/metadata-repository';
 import { StorageAdapter } from '../adapters/storage-adapter';
 import { FileStatus } from '../domain/file';
-import { HistoryEntry } from '../domain/history';
+import { HistoryRecorder } from './history-recorder';
 
 export interface ProcessingServiceDeps {
   storage: StorageAdapter;
@@ -15,7 +14,11 @@ export interface ProcessingServiceDeps {
 
 /** H2 (RF-03): valida a integridade do objeto e atualiza o status. */
 export class ProcessingService {
-  constructor(private readonly deps: ProcessingServiceDeps) {}
+  private readonly recorder: HistoryRecorder;
+
+  constructor(private readonly deps: ProcessingServiceDeps) {
+    this.recorder = new HistoryRecorder(deps.history, deps.newId, deps.now);
+  }
 
   async process(fileId: string): Promise<void> {
     const record = await this.deps.metadata.findById(fileId);
@@ -24,16 +27,6 @@ export class ProcessingService {
     const stat = await this.deps.storage.stat(record.storageKey);
     const status: FileStatus = stat && stat.size === record.size ? 'PROCESSADO' : 'ERRO';
     await this.deps.metadata.update(fileId, { status });
-
-    const timestamp = (this.deps.now ?? (() => new Date()))().toISOString();
-    const entry: HistoryEntry = {
-      eventId: `${timestamp}#${(this.deps.newId ?? randomUUID)()}`,
-      fileId,
-      action: 'EDICAO',
-      actor: 'worker',
-      timestamp,
-      changes: { status: { before: record.status, after: status } },
-    };
-    await this.deps.history.append(entry);
+    await this.recorder.record(fileId, 'EDICAO', 'worker', { status: { before: record.status, after: status } });
   }
 }

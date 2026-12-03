@@ -5,8 +5,10 @@ import { MetadataRepository } from '../adapters/metadata-repository';
 import { QueueAdapter } from '../adapters/queue-adapter';
 import { StorageAdapter } from '../adapters/storage-adapter';
 import { ConflictError, NotFoundError, ValidationError } from '../domain/errors';
-import { ALLOWED_TYPES, FileRecord, isFileStatus, MAX_FILE_SIZE_BYTES } from '../domain/file';
+import { FileRecord, isFileStatus } from '../domain/file';
 import { HistoryEntry } from '../domain/history';
+import { HistoryRecorder } from './history-recorder';
+import { validateUpload } from './upload-validation';
 
 export interface UploadInput {
   originalName: string;
@@ -27,65 +29,59 @@ export interface FileServiceDeps {
 export class FileService {
   private readonly newId: () => string;
   private readonly now: () => Date;
+  private readonly recorder: HistoryRecorder;
 
   constructor(private readonly deps: FileServiceDeps) {
     this.newId = deps.newId ?? randomUUID;
     this.now = deps.now ?? (() => new Date());
+    this.recorder = new HistoryRecorder(deps.history, this.newId, this.now);
   }
 
   async upload(input: UploadInput, actor: string): Promise<FileRecord> {
-    const size = input.content.length;
-    if (size === 0) throw new ValidationError('Arquivo vazio.');
-    if (size > MAX_FILE_SIZE_BYTES) throw new ValidationError('Arquivo maior que 10 MB.');
-    const ext = path.extname(input.originalName).toLowerCase();
-    const allowedMimes = ALLOWED_TYPES[ext];
-    if (!allowedMimes) throw new ValidationError('Tipo de arquivo não permitido. Use PDF, PNG, JPG ou TXT.');
-    if (!allowedMimes.includes(input.mimeType)) {
-      throw new ValidationError('Tipo de arquivo não permitido: o MIME não corresponde à extensão.');
-    }
+    validateUpload(input.originalName, input.mimeType, input.content.length);
+    const record = this.newRecord(input);
+    await this.storeWithRollback(record, input.content);
+    await this.recorder.record(record.id, 'CRIACAO', actor, {
+      originalName: { before: null, after: record.originalName },
+      size: { before: null, after: record.size },
+      mimeType: { before: null, after: record.mimeType },
+      status: { before: null, after: record.status },
+    }, record.uploadedAt);
+    await this.enqueueForProcessing(record.id);
+    return record;
+  }
 
+  private newRecord(input: UploadInput): FileRecord {
     const id = this.newId();
-    const record: FileRecord = {
+    return {
       id,
       originalName: input.originalName,
-      size,
+      size: input.content.length,
       mimeType: input.mimeType,
       uploadedAt: this.now().toISOString(),
       status: 'PENDENTE',
       storageKey: id,
     };
+  }
 
-    await this.deps.storage.put(record.storageKey, input.content, record.mimeType);
+  /** Mini-spec: se o DynamoDB falhar, apaga o objeto para não deixar órfão no bucket. */
+  private async storeWithRollback(record: FileRecord, content: Buffer): Promise<void> {
+    await this.deps.storage.put(record.storageKey, content, record.mimeType);
     try {
       await this.deps.metadata.save(record);
     } catch (err) {
-      // Mini-spec: rollback para não deixar objeto órfão no bucket.
       await this.deps.storage.delete(record.storageKey);
       throw err;
     }
+  }
 
-    const entry: HistoryEntry = {
-      eventId: `${record.uploadedAt}#${this.newId()}`,
-      fileId: id,
-      action: 'CRIACAO',
-      actor,
-      timestamp: record.uploadedAt,
-      changes: {
-        originalName: { before: null, after: record.originalName },
-        size: { before: null, after: record.size },
-        mimeType: { before: null, after: record.mimeType },
-        status: { before: null, after: record.status },
-      },
-    };
-    await this.deps.history.append(entry);
-
+  /** Mini-spec: falha na SQS não desfaz o upload; o registro fica PENDENTE para reprocessamento. */
+  private async enqueueForProcessing(fileId: string): Promise<void> {
     try {
-      await this.deps.queue.publish({ fileId: id });
+      await this.deps.queue.publish({ fileId });
     } catch (err) {
-      // Mini-spec: o upload continua válido; o registro fica PENDENTE para reprocessamento.
-      console.error(`Falha ao publicar ${id} na fila; ficará PENDENTE`, err);
+      console.error(`Falha ao publicar ${fileId} na fila; ficará PENDENTE`, err);
     }
-    return record;
   }
 
   async list(status?: string): Promise<FileRecord[]> {
@@ -118,16 +114,7 @@ export class FileService {
       throw new ValidationError('Não é permitido trocar a extensão do arquivo.');
     }
     await this.deps.metadata.update(id, { originalName: trimmed });
-    const timestamp = this.now().toISOString();
-    const entry: HistoryEntry = {
-      eventId: `${timestamp}#${this.newId()}`,
-      fileId: id,
-      action: 'EDICAO',
-      actor,
-      timestamp,
-      changes: { originalName: { before: record.originalName, after: trimmed } },
-    };
-    await this.deps.history.append(entry);
+    await this.recorder.record(id, 'EDICAO', actor, { originalName: { before: record.originalName, after: trimmed } });
     return { ...record, originalName: trimmed };
   }
 
@@ -135,19 +122,10 @@ export class FileService {
     const record = await this.get(id);
     await this.deps.storage.delete(record.storageKey);
     await this.deps.metadata.delete(id);
-    const timestamp = this.now().toISOString();
-    const entry: HistoryEntry = {
-      eventId: `${timestamp}#${this.newId()}`,
-      fileId: id,
-      action: 'EXCLUSAO',
-      actor,
-      timestamp,
-      changes: {
-        originalName: { before: record.originalName, after: null },
-        status: { before: record.status, after: null },
-      },
-    };
-    await this.deps.history.append(entry);
+    await this.recorder.record(id, 'EXCLUSAO', actor, {
+      originalName: { before: record.originalName, after: null },
+      status: { before: record.status, after: null },
+    });
   }
 
   async history(id: string): Promise<HistoryEntry[]> {
