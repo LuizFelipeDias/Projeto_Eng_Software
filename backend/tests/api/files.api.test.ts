@@ -121,3 +121,20 @@ describe('API /api/files — teste de sistema com adapters InMemory', () => {
     expect((await request(app).get('/health')).body).toEqual({ status: 'ok' });
   });
 });
+
+describe('RNF-06 — histórico grande (sem Docker)', () => {
+  it('RNF-06: 1.000 edições geram 1.001 eventos, todos retornados em ordem cronológica', async () => {
+    const { app } = setup();
+    const { body } = await upload(app, 'a.pdf', Buffer.alloc(10, 1), 'application/pdf');
+    for (let i = 0; i < 1000; i++) {
+      await request(app).patch(`/api/files/${body.id}`).set('X-User', 'gustavo').send({ originalName: `v${i}.pdf` });
+    }
+    const res = await request(app).get(`/api/files/${body.id}/history`);
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1001);
+    expect(res.body[0].action).toBe('CRIACAO');
+    expect(res.body[1000].changes.originalName).toEqual({ before: 'v998.pdf', after: 'v999.pdf' });
+    const stamps = res.body.map((e: { timestamp: string }) => e.timestamp);
+    expect([...stamps].sort()).toEqual(stamps);
+  }, 30000);
+});
