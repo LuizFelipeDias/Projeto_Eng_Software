@@ -16,10 +16,11 @@ Este agente não tem as ferramentas de edição de arquivos. Use o Bash **soment
 
 ## O que checar
 1. **Spec:** cada critério de aceitação da história foi atendido? Os testes verificam o comportamento ou só repetem o código (falso positivo)?
-2. **ADR-001:** algum `import` de `@aws-sdk/*` fora de `backend/src/adapters/`? (`grep -rn "@aws-sdk" backend/src --include=*.ts | grep -v adapters/`). O padrão Adapter foi respeitado?
+2. **ADR-001:** algum `import` de `@aws-sdk/*` fora de `backend/src/adapters/`? (`grep -rn "@aws-sdk" backend/src --include=*.ts | grep -v adapters/aws/`). O padrão Adapter foi respeitado?
 3. **Smells (Sommerville, 2019, p. 254):** código duplicado, métodos longos, `switch` excessivos, aglomeração de dados, generalidade especulativa.
-4. **Segurança:** segredos expostos, validação de tamanho (10 MB) e tipo de arquivo, rollback do S3 quando o DynamoDB falha.
-5. **Testes e lint:** rode `npm test` e `npm run lint` no pacote alterado e informe o resultado.
+4. **ADR-002:** toda criação, edição e exclusão registra evento no histórico? Algum código edita ou apaga eventos?
+5. **Segurança:** segredos expostos, validação de tamanho (10 MB) e tipo de arquivo, rollback do S3 quando o DynamoDB falha.
+6. **Testes e lint:** rode `npm test` e `npm run lint` no pacote alterado e informe o resultado.
 
 ## Formato do parecer
 - **Resumo:** Aprovado / Aprovado com ressalvas / Requer alterações.
