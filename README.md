@@ -81,7 +81,7 @@ O cabeçalho opcional `X-User` identifica o autor de criações, edições e exc
 - Índice da Entrega Parcial 01: [ENTREGAPARCIAL01.md](ENTREGAPARCIAL01.md)
 - Requisitos e backlog: [specs/](specs/)
 - Arquitetura e ADR: [docs/arquitetura.md](docs/arquitetura.md), [docs/adr/](docs/adr/)
-- Mudança surpresa (histórico de alterações): [specs/mudanca-surpresa.md](specs/mudanca-surpresa.md) e [ADR-002](docs/adr/ADR-002-historico-de-alteracoes.md)
+- Mudança surpresa (histórico de alterações): [docs/mudanca-historico.md](docs/mudanca-historico.md) e [ADR-002](docs/adr/ADR-002-historico-de-alteracoes.md)
 - Testes: [plano](docs/plano-de-teste.md) e [resultados](docs/resultados-testes.md)
 - Relatório de smells: [docs/relatorio-smells.md](docs/relatorio-smells.md)
 - Agentes de IA: Copilot em [.github/agents/](.github/agents/) e Claude Code em [.claude/agents/](.claude/agents/) e [CLAUDE.md](CLAUDE.md)
