@@ -61,7 +61,7 @@ Atualizado em 2026-12-03 (fim da Sprint 2).
 | Ferramenta | Uso planejado | Orçamento | Consumo registrado |
 | :--- | :--- | :--- | :--- |
 | GitHub Copilot — completions | Escrita diária | Não consome crédito | — |
-| GitHub Copilot — agentes (`.github/agents/`) | Implementador em 1 história por sessão e revisor nos PRs | Cota do Copilot Student, reservando a maior parte para a mudança surpresa | Ver `docs/registro-ia.md` |
+| GitHub Copilot — agentes (`.github/agents/`) | Implementador em 1 história por sessão e revisor nos PRs | 100% da cota mensal de AI Credits do plano Copilot Student (3 contas), reservada para a mudança surpresa | 0 crédito usado até 03/12 (ver `docs/registro-ia.md`) |
 | Claude Code | Estrutura, infraestrutura, refatoração e revisão profunda | Fora da cota do Copilot | Ver `docs/registro-ia.md` |
 
 ## Cobertura dos requisitos
