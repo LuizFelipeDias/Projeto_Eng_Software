@@ -14,12 +14,13 @@
   * *Critério de aceitação:* Ao clicar em "Baixar", o sistema gera uma URL pré-assinada (ou stream do S3) e o arquivo baixado possui conteúdo idêntico ao original.
 * **RF-06 — Exclusão de arquivo:** O usuário deve poder excluir um arquivo, removendo tanto o objeto no S3 quanto o registro no DynamoDB.
   * *Critério de aceitação:* Após confirmar a exclusão, o arquivo deixa de aparecer na listagem e retorna `404 Not Found` se consultado novamente.
-* **RF-07 — Histórico de alterações (mudança surpresa da Sprint 2):** Toda criação (upload), edição (renomear pelo usuário ou mudança de status pelo worker) e exclusão de arquivo deve registrar **quem** fez, **quando** e **o que mudou** (valor anterior e novo de cada campo), e o histórico de um arquivo deve poder ser consultado pela API e pela interface, inclusive depois que o arquivo for excluído. Análise de impacto e estimativa: [mudanca-surpresa.md](mudanca-surpresa.md). Decisão: [ADR-002](../docs/adr/ADR-002-historico-de-alteracoes.md).
+* **RF-07 — Histórico de alterações (mudança surpresa da Sprint 2):** Toda criação (upload), edição (renomear pelo usuário ou mudança de status pelo worker) e exclusão de arquivo deve registrar **quem** fez, **quando** e **o que mudou** (valor anterior e novo de cada campo), e o histórico de um arquivo deve poder ser consultado pela API e pela interface, inclusive depois que o arquivo for excluído. Análise de impacto e estimativa: [docs/mudanca-historico.md](../docs/mudanca-historico.md). Decisão: [ADR-002](../docs/adr/ADR-002-historico-de-alteracoes.md).
   * *Critérios de aceitação:*
-    1. Após um upload, `GET /api/files/{id}/history` retorna 1 evento `CRIACAO` com `actor` igual ao cabeçalho `X-User` (ou `anonimo`), `timestamp` igual ao `uploadedAt` e os campos criados.
-    2. Após `PATCH /api/files/{id}` com novo nome, o histórico ganha 1 evento `EDICAO` com `originalName.before` e `originalName.after`; quando o worker processa, um evento `EDICAO` com `actor = worker` registra `status` de `PENDENTE` para `PROCESSADO`/`ERRO`.
-    3. Após `DELETE`, o histórico ganha 1 evento `EXCLUSAO` e continua retornando `200` com os 3 tipos de evento, em ordem cronológica.
-    4. Operação recusada (ex.: upload `.exe`, renomear trocando a extensão) não gera evento. Histórico de id que nunca existiu retorna `404`. `X-User` fora do padrão (letras, números, espaço, `._@-`, até 50 caracteres) retorna `400`.
+    1. **Criação:** após um upload, `GET /api/files/{id}/history` retorna 1 evento `CRIACAO` com `actor` igual ao cabeçalho `X-User` (ou `anonimo`), `timestamp` igual ao `uploadedAt` e os campos criados.
+    2. **Edição:** após `PATCH /api/files/{id}` com novo nome, o histórico ganha 1 evento `EDICAO` com `originalName.before` e `originalName.after`; quando o worker processa, um evento `EDICAO` com `actor = worker` registra `status` de `PENDENTE` para `PROCESSADO`/`ERRO`.
+    3. **Exclusão:** após `DELETE`, o histórico ganha 1 evento `EXCLUSAO` com os valores anteriores, e o arquivo some da listagem.
+    4. **Consulta:** `GET /api/files/{id}/history` retorna `200` com todos os eventos em ordem cronológica, inclusive depois da exclusão (os 3 tipos de evento); histórico de id que nunca existiu retorna `404`.
+    5. **Recusas:** operação recusada (ex.: upload `.exe`, renomear trocando a extensão) não gera evento. `X-User` fora do padrão (letras, números, espaço, `._@-`, até 50 caracteres) retorna `400`.
 
 ## Requisitos Não Funcionais (RNF)
 
@@ -33,3 +34,5 @@
   * *Critério de aceitação:* Varredura no repositório confirma ausência de chaves reais e funcionamento completo usando credenciais fictícias (`test`/`test`).
 * **RNF-05 — Integridade do histórico (mudança surpresa):** O histórico é somente acréscimo: nenhuma operação da API edita ou apaga eventos, e a exclusão de um arquivo não apaga o seu histórico.
   * *Critério de aceitação:* A interface `HistoryRepository` só expõe `append` e `listByFile`; o adapter DynamoDB grava com `attribute_not_exists(eventId)`; teste automatizado confirma que o histórico continua consultável após a exclusão.
+* **RNF-06 — Desempenho da consulta do histórico (mudança surpresa, mensurável):** `GET /api/files/{id}/history` de um arquivo com **1.000 eventos** deve retornar os 1.000 eventos, em ordem cronológica, em até **2.000 ms no percentil 95**, em ambiente local com LocalStack.
+  * *Critério de aceitação:* Em teste automatizado com 20 consultas sequenciais a um histórico de 1.000 eventos (~1,2 MB no total, acima do limite de 1 MB por página do DynamoDB), todas retornam 1.000 eventos ordenados e o p95 é ≤ 2.000 ms (`backend/tests/integration/history-query-performance.int.test.ts`).
