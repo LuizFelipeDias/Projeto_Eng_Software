@@ -12,15 +12,23 @@ export class DynamoHistoryRepository implements HistoryRepository {
     );
   }
 
+  /** Pagina a Query: o DynamoDB devolve no máximo 1 MB por página (RNF-06). */
   async listByFile(fileId: string): Promise<HistoryEntry[]> {
-    const out = await this.db.send(
-      new QueryCommand({
-        TableName: this.table,
-        KeyConditionExpression: 'fileId = :f',
-        ExpressionAttributeValues: { ':f': fileId },
-        ScanIndexForward: true,
-      }),
-    );
-    return (out.Items ?? []) as HistoryEntry[];
+    const entries: HistoryEntry[] = [];
+    let startKey: Record<string, unknown> | undefined;
+    do {
+      const out = await this.db.send(
+        new QueryCommand({
+          TableName: this.table,
+          KeyConditionExpression: 'fileId = :f',
+          ExpressionAttributeValues: { ':f': fileId },
+          ScanIndexForward: true,
+          ExclusiveStartKey: startKey,
+        }),
+      );
+      entries.push(...((out.Items ?? []) as HistoryEntry[]));
+      startKey = out.LastEvaluatedKey;
+    } while (startKey);
+    return entries;
   }
 }
