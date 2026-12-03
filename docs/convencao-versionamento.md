@@ -3,7 +3,7 @@
 ## As 4 Regras do Repositório
 1. **Repositório:** Hospedado no GitHub (`LuizFelipeDias/Projeto_Eng_Software`), com acesso de leitura/escrita para os 3 integrantes (`@LuizFelipeDias`, `@gustavomioduski11`, `@Samuelsdr`) e acesso garantido ao professor.
 2. **Branches:** Nunca commitar diretamente na `main`. Criar uma branch por tarefa seguindo o padrão: `feat/<id-historia>-descricao-curta`, `fix/<descricao>` ou `docs/<descricao>`. Exceção: `entrega-parcial-NN`, que guarda o estado de cada entrega enviada ao professor. Para manter o repositório limpo, branches de tarefa são apagadas depois do merge.
-3. **Fusão (merge):** Toda alteração entra na `main` exclusivamente via Pull Request (PR) após revisão e aprovação de pelo menos **1 integrante humano** diferente do autor. O Arquiteto Técnico ou o Scrum Master realiza o merge. A `main` deve ter regra de proteção no GitHub (*Settings → Branches → Add rule*) exigindo PR, 1 aprovação e o check `CI` verde.
+3. **Fusão (merge):** Toda alteração entra na `main` exclusivamente via Pull Request (PR) após revisão e aprovação de pelo menos **1 integrante humano** diferente do autor. O Arquiteto Técnico ou o Scrum Master realiza o merge. A `main` tem regra de proteção no GitHub (*Settings → Branches*, ativa desde 03/12/2026) exigindo PR, 1 aprovação e os checks `backend` e `frontend` da CI verdes; force push e exclusão da branch são bloqueados.
 4. **Teste e lint antes de integrar:** O GitHub Actions (CI) executa automaticamente `npm run lint` e `npm test` em todo PR. O merge só é permitido com ambos passando.
 
 ## Resolução de Conflitos
