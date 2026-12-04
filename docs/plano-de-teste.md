@@ -36,3 +36,5 @@ Item #3 (H1) obrigatório. Evidência no histórico Git: os testes foram commita
 Execuções de integração, desempenho e aceitação: [docs/resultados-testes.md](resultados-testes.md) (ID do requisito, cenário, esperado, status e data).
 
 Documento revisado por Samuel (versão da Entrega Parcial 01); atualizado na Sprint 2 para corresponder aos testes existentes.
+
+"Linha do RNF-06 revisada por samuel em 03/12/26"
