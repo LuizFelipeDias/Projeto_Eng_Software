@@ -40,3 +40,7 @@ Adotaremos o estilo de **Arquitetura em Camadas** no back-end (`Routes/Controlle
 
 ## Regra para os Agentes de IA
 > "Arquitetura em camadas: Controllers só tratam HTTP; Services contêm regras de negócio e NUNCA importam `@aws-sdk/*`; todo acesso ao S3, DynamoDB e SQS deve ocorrer exclusivamente na pasta `backend/src/adapters/aws/`."
+
+
+Revisado  por Samuel em 03/12/26 
+> "Aprovada"
